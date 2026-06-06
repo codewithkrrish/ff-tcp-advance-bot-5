@@ -2,227 +2,404 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Control Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
 <style>
-*{margin:0;padding:0;box-sizing:border-box;}
-body{background:#080808;color:#d0d0d0;font-family:'Inter',sans-serif;min-height:100vh;}
-.topbar{display:flex;align-items:center;gap:16px;padding:0 32px;height:58px;background:#0c0c0c;border-bottom:1px solid #1c1c1c;}
-.logo{display:flex;align-items:center;gap:12px;}
-.logo-icon{width:32px;height:32px;border-radius:6px;background:#141414;border:1px solid #222;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
-.logo-text{font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#e0e0e0;}
-.logo-sub{font-size:10px;color:#383838;letter-spacing:.5px;margin-top:1px;}
-.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
-.total-badge{font-size:11px;color:#404040;background:#0c0c0c;border:1px solid #1c1c1c;padding:5px 14px;border-radius:4px;letter-spacing:.3px;}
-.total-badge span{color:#888;font-weight:600;}
-.btn-add{display:flex;align-items:center;gap:6px;background:#e8e8e8;color:#080808;border:none;border-radius:5px;padding:8px 16px;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s;letter-spacing:.5px;text-transform:uppercase;font-family:'Inter',sans-serif;}
-.btn-add:hover{background:#fff;}
-.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#111;border-bottom:1px solid #111;}
-.stat-item{background:#090909;padding:14px 24px;}
-.stat-label{font-size:9px;color:#333;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;}
-.stat-value{font-size:18px;font-weight:500;color:#888;}
-.stat-value.s-green{color:#2d7a2d;}
-.stat-value.s-red{color:#7a2d2d;}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#111;}
-.bot-card{background:#090909;display:flex;flex-direction:column;}
-.bot-card.running{border-top:2px solid #1a3d1a;}
-.bot-card.stopped{border-top:2px solid #111;}
-.bot-card.starting{border-top:2px solid #3d3010;}
-.card-top{padding:16px 20px;background:#0c0c0c;border-bottom:1px solid #131313;display:flex;align-items:center;gap:14px;}
-.bot-avatar{width:38px;height:38px;border-radius:6px;background:#111;border:1px solid #1c1c1c;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
-.bot-info{flex:1;min-width:0;}
-.bot-name{font-size:13px;font-weight:600;color:#d0d0d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px;}
-.bot-uid{font-size:10px;color:#303030;margin-top:3px;font-family:'JetBrains Mono',monospace;}
-.status-pill{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border-radius:3px;flex-shrink:0;}
-.pill-running{background:#0d1f0d;color:#2d7a2d;border:1px solid #172d17;}
-.pill-stopped{background:#1a0d0d;color:#7a2d2d;border:1px solid #2d1717;}
-.pill-starting{background:#1a1608;color:#7a6a20;border:1px solid #2d2610;}
-.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
-.dot-running{background:#2d7a2d;animation:blink 2s infinite;}
-.dot-stopped{background:#3a1515;}
-.dot-starting{background:#7a6a20;animation:blink .8s infinite;}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
-.card-controls{padding:10px 16px;display:flex;gap:6px;align-items:center;border-bottom:1px solid #111;background:#080808;}
-.cbtn{display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:4px;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.3px;font-family:'Inter',sans-serif;}
-.cbtn:disabled{opacity:.2;cursor:not-allowed;}
-.cbtn:not(:disabled):hover{transform:translateY(-1px);}
-.cbtn-start{background:#0d1f0d;color:#2d7a2d;border:1px solid #172d17;}
-.cbtn-start:not(:disabled):hover{background:#112611;}
-.cbtn-stop{background:#1a0d0d;color:#9a3535;border:1px solid #2d1717;}
-.cbtn-stop:not(:disabled):hover{background:#1e1010;}
-.cbtn-restart{background:#131108;color:#7a6a20;border:1px solid #252010;}
-.cbtn-restart:not(:disabled):hover{background:#18160a;}
-.cbtn-clear{background:transparent;color:#2a2a2a;border:1px solid #181818;margin-left:auto;}
-.cbtn-clear:hover{color:#555;border-color:#252525;}
-.cbtn-remove{background:transparent;color:#2a2a2a;border:1px solid #181818;}
-.cbtn-remove:hover{color:#7a2d2d;border-color:#3d1515;}
-.console-wrap{flex:1;position:relative;display:flex;flex-direction:column;}
-.console-titlebar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#070707;border-bottom:1px solid #0f0f0f;}
-.ctb-dots{display:flex;gap:5px;}
-.ctb-dot{width:8px;height:8px;border-radius:50%;}
-.ctb-dot:nth-child(1){background:#2a1010;}
-.ctb-dot:nth-child(2){background:#2a2210;}
-.ctb-dot:nth-child(3){background:#102a10;}
-.ctb-label{font-size:9px;color:#222;letter-spacing:2px;text-transform:uppercase;margin:0 auto;}
-.console{background:#050505;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;padding:14px 16px;height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;flex:1;}
-.console::-webkit-scrollbar{width:3px;}
-.console::-webkit-scrollbar-track{background:#050505;}
-.console::-webkit-scrollbar-thumb{background:#1a1a1a;border-radius:2px;}
-.log-line{display:flex;gap:10px;}
-.log-ts{color:#1e1e1e;flex-shrink:0;}
-.log-error .log-txt{color:#6a2828;}
-.log-success .log-txt{color:#2a6a2a;}
-.log-info .log-txt{color:#28486a;}
-.log-warn .log-txt{color:#6a5a18;}
-.log-system .log-txt{color:#222;font-style:italic;}
-.log-online .log-txt{color:#2d7a2d;font-weight:600;}
-.log-default .log-txt{color:#383838;}
-.console-tag{position:absolute;bottom:10px;right:14px;font-size:9px;letter-spacing:2px;color:#141414;text-transform:uppercase;}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:999;}
-.modal-overlay.open{display:flex;}
-.modal{background:#0c0c0c;border:1px solid #1c1c1c;border-radius:8px;width:100%;max-width:420px;padding:28px;margin:16px;}
-.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
-.modal-header-left{display:flex;align-items:center;gap:12px;}
-.modal-icon{width:36px;height:36px;border-radius:6px;background:#111;border:1px solid #1c1c1c;display:flex;align-items:center;justify-content:center;font-size:16px;}
-.modal-title{font-size:13px;font-weight:600;color:#d0d0d0;letter-spacing:.3px;}
-.modal-sub{font-size:10px;color:#333;margin-top:2px;}
-.modal-close{background:none;border:none;color:#333;cursor:pointer;font-size:20px;line-height:1;}
-.modal-close:hover{color:#888;}
-.form-group{margin-bottom:14px;}
-.form-label{font-size:9px;color:#333;font-weight:600;margin-bottom:6px;display:block;letter-spacing:1.5px;text-transform:uppercase;}
-.form-input{width:100%;background:#080808;border:1px solid #1c1c1c;color:#d0d0d0;border-radius:5px;padding:10px 12px;font-size:12px;outline:none;transition:border-color .15s;font-family:'Inter',sans-serif;}
-.form-input:focus{border-color:#2a2a2a;}
-.form-input::placeholder{color:#1e1e1e;}
-.modal-error{font-size:11px;color:#7a2d2d;margin-top:10px;min-height:16px;}
-.modal-actions{display:flex;gap:8px;margin-top:20px;}
-.btn-modal-cancel{flex:1;padding:10px;border-radius:5px;font-size:11px;font-weight:600;background:transparent;border:1px solid #1c1c1c;color:#404040;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;letter-spacing:.3px;}
-.btn-modal-cancel:hover{border-color:#2a2a2a;color:#888;}
-.btn-modal-confirm{flex:2;padding:10px;border-radius:5px;font-size:11px;font-weight:600;background:#e8e8e8;border:none;color:#080808;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;letter-spacing:.5px;text-transform:uppercase;}
-.btn-modal-confirm:hover{background:#fff;}
-.btn-modal-confirm:disabled{opacity:.3;cursor:not-allowed;}
-.toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:6px;}
-.toast{background:#0e0e0e;border:1px solid #1c1c1c;border-radius:5px;padding:10px 14px;font-size:11px;display:flex;align-items:center;gap:8px;min-width:200px;color:#555;letter-spacing:.3px;}
-.toast.success .toast-dot{background:#2d7a2d;}
-.toast.error .toast-dot{background:#7a2d2d;}
-.toast.info .toast-dot{background:#404040;}
-.toast-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
-.footer{text-align:center;padding:14px;font-size:9px;color:#1a1a1a;letter-spacing:1.5px;text-transform:uppercase;border-top:1px solid #111;}
+:root{
+--bg:#050505;
+--card:#0d0d0d;
+--card2:#121212;
+--border:#232323;
+--text:#f5f5f5;
+--muted:#8b8b8b;
+--blue:#00cfff;
+--green:#00ff99;
+--red:#ff4d6d;
+--yellow:#ffb020;
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:Inter,sans-serif;
+background:
+radial-gradient(circle at top right,#00cfff15,transparent 30%),
+radial-gradient(circle at bottom left,#00ff9910,transparent 35%),
+var(--bg);
+color:var(--text);
+min-height:100vh;
+}
+
+.topbar{
+height:70px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:0 30px;
+background:rgba(10,10,10,.9);
+backdrop-filter:blur(20px);
+border-bottom:1px solid var(--border);
+position:sticky;
+top:0;
+z-index:999;
+}
+
+.logo{
+display:flex;
+align-items:center;
+gap:14px;
+}
+
+.logo-icon{
+width:42px;
+height:42px;
+border-radius:12px;
+background:linear-gradient(135deg,#00cfff,#008cff);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:20px;
+font-weight:700;
+}
+
+.logo h2{
+font-size:16px;
+}
+
+.logo p{
+font-size:12px;
+color:var(--muted);
+}
+
+.right{
+display:flex;
+gap:12px;
+align-items:center;
+}
+
+.total{
+padding:10px 18px;
+background:var(--card);
+border:1px solid var(--border);
+border-radius:12px;
+font-size:14px;
+}
+
+.add-btn{
+background:linear-gradient(135deg,#00cfff,#008cff);
+border:none;
+color:white;
+padding:12px 20px;
+border-radius:12px;
+font-weight:600;
+cursor:pointer;
+}
+
+.stats{
+padding:25px;
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:20px;
+}
+
+.stat{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:18px;
+padding:20px;
+}
+
+.stat small{
+color:var(--muted);
+text-transform:uppercase;
+letter-spacing:1px;
+}
+
+.stat h2{
+margin-top:10px;
+font-size:28px;
+}
+
+.green{color:var(--green);}
+.red{color:var(--red);}
+.blue{color:var(--blue);}
+
+.grid{
+padding:0 25px 25px;
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(500px,1fr));
+gap:20px;
+}
+
+.bot-card{
+background:var(--card);
+border:1px solid var(--border);
+border-radius:20px;
+overflow:hidden;
+transition:.3s;
+}
+
+.bot-card:hover{
+transform:translateY(-3px);
+box-shadow:0 20px 50px rgba(0,0,0,.5);
+}
+
+.bot-card.running{
+border-color:#00ff9950;
+box-shadow:0 0 30px rgba(0,255,153,.08);
+}
+
+.card-top{
+display:flex;
+align-items:center;
+gap:14px;
+padding:18px;
+background:var(--card2);
+border-bottom:1px solid var(--border);
+}
+
+.avatar{
+width:50px;
+height:50px;
+border-radius:14px;
+background:linear-gradient(135deg,#00cfff,#008cff);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:22px;
+}
+
+.info{
+flex:1;
+}
+
+.info h3{
+font-size:15px;
+}
+
+.info p{
+font-size:12px;
+color:var(--muted);
+margin-top:4px;
+}
+
+.status{
+padding:8px 14px;
+border-radius:50px;
+font-size:12px;
+font-weight:600;
+}
+
+.running-status{
+background:#00ff9915;
+color:var(--green);
+border:1px solid #00ff9935;
+}
+
+.controls{
+padding:15px;
+display:flex;
+gap:10px;
+border-bottom:1px solid var(--border);
+}
+
+.btn{
+padding:10px 16px;
+border-radius:10px;
+border:none;
+cursor:pointer;
+font-weight:600;
+}
+
+.start{
+background:#00ff9915;
+color:var(--green);
+border:1px solid #00ff9935;
+}
+
+.stop{
+background:#ff4d6d15;
+color:var(--red);
+border:1px solid #ff4d6d35;
+}
+
+.restart{
+background:#ffb02015;
+color:var(--yellow);
+border:1px solid #ffb02035;
+}
+
+.clear{
+margin-left:auto;
+background:transparent;
+border:1px solid var(--border);
+color:var(--muted);
+}
+
+.console{
+height:320px;
+background:#030303;
+padding:16px;
+font-family:monospace;
+font-size:13px;
+overflow:auto;
+}
+
+.line{
+margin-bottom:8px;
+color:#9ca3af;
+}
+
+.online{
+color:var(--green);
+}
+
+.info-log{
+color:#60a5fa;
+}
+
+.footer{
+padding:20px;
+text-align:center;
+border-top:1px solid var(--border);
+color:var(--muted);
+font-size:13px;
+}
+
+@media(max-width:900px){
+.stats{
+grid-template-columns:1fr 1fr;
+}
+}
+
+@media(max-width:700px){
+.stats{
+grid-template-columns:1fr;
+}
+
+.grid{
+grid-template-columns:1fr;
+}
+
+.topbar{
+padding:15px;
+height:auto;
+flex-direction:column;
+gap:15px;
+}
+}
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="logo">
-    <div class="logo-icon">&#9881;</div>
-    <div>
-      <div class="logo-text">Bot Control Panel</div>
-      <div class="logo-sub">Free Fire Bot Manager</div>
-    </div>
-  </div>
-  <div class="topbar-right">
-    <div class="total-badge">Bots &nbsp;<span id="total-count">2</span></div>
-    <button class="btn-add" onclick="openModal()">
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      Add Bot
-    </button>
-  </div>
+<div class="logo">
+<div class="logo-icon">⚡</div>
+<div>
+<h2>BOT CONTROL PANEL</h2>
+<p>Premium Free Fire Bot Manager</p>
+</div>
 </div>
 
-<div class="stats-bar">
-  <div class="stat-item"><div class="stat-label">Total</div><div class="stat-value" id="stat-total">2</div></div>
-  <div class="stat-item"><div class="stat-label">Running</div><div class="stat-value s-green" id="stat-running">0</div></div>
-  <div class="stat-item"><div class="stat-label">Stopped</div><div class="stat-value s-red" id="stat-stopped">2</div></div>
-  <div class="stat-item"><div class="stat-label">Uptime</div><div class="stat-value" id="stat-uptime" style="font-size:13px;font-family:'JetBrains Mono',monospace;">00:00:00</div></div>
+<div class="right">
+<div class="total">Total Bots: 12</div>
+<button class="add-btn">+ Add Bot</button>
+</div>
 </div>
 
-<div class="grid" id="grid">
-  <div class="bot-card stopped" id="card-bot1">
-    <div class="card-top">
-      <div class="bot-avatar">&#9889;</div>
-      <div class="bot-info">
-        <div class="bot-name">Bot 1</div>
-        <div class="bot-uid">UID: Main Bot &nbsp;·&nbsp; main.py</div>
-      </div>
-      <span class="status-dot dot-stopped" id="dot-bot1"></span>
-      <span class="status-pill pill-stopped" id="pill-bot1">Stopped</span>
-    </div>
-    <div class="card-controls">
-      <button class="cbtn cbtn-start"   id="start-bot1"   onclick="action('bot1','start')">&#9654; Start</button>
-      <button class="cbtn cbtn-stop"    id="stop-bot1"    onclick="action('bot1','stop')"    disabled>&#9632; Stop</button>
-      <button class="cbtn cbtn-restart" id="restart-bot1" onclick="action('bot1','restart')" disabled>&#8635; Restart</button>
-      <button class="cbtn cbtn-clear"   onclick="clearConsole('bot1')">Clear</button>
-    </div>
-    <div class="console-wrap">
-      <div class="console-titlebar">
-        <div class="ctb-dots"><div class="ctb-dot"></div><div class="ctb-dot"></div><div class="ctb-dot"></div></div>
-        <span class="ctb-label">console output</span>
-      </div>
-      <div class="console" id="console-bot1"></div>
-      <span class="console-tag">live</span>
-    </div>
-  </div>
-
-  <div class="bot-card stopped" id="card-bot2">
-    <div class="card-top">
-      <div class="bot-avatar">&#9889;</div>
-      <div class="bot-info">
-        <div class="bot-name">Bot 2</div>
-        <div class="bot-uid">UID: Second Bot &nbsp;·&nbsp; run_bot.py</div>
-      </div>
-      <span class="status-dot dot-stopped" id="dot-bot2"></span>
-      <span class="status-pill pill-stopped" id="pill-bot2">Stopped</span>
-    </div>
-    <div class="card-controls">
-      <button class="cbtn cbtn-start"   id="start-bot2"   onclick="action('bot2','start')">&#9654; Start</button>
-      <button class="cbtn cbtn-stop"    id="stop-bot2"    onclick="action('bot2','stop')"    disabled>&#9632; Stop</button>
-      <button class="cbtn cbtn-restart" id="restart-bot2" onclick="action('bot2','restart')" disabled>&#8635; Restart</button>
-      <button class="cbtn cbtn-clear"   onclick="clearConsole('bot2')">Clear</button>
-    </div>
-    <div class="console-wrap">
-      <div class="console-titlebar">
-        <div class="ctb-dots"><div class="ctb-dot"></div><div class="ctb-dot"></div><div class="ctb-dot"></div></div>
-        <span class="ctb-label">console output</span>
-      </div>
-      <div class="console" id="console-bot2"></div>
-      <span class="console-tag">live</span>
-    </div>
-  </div>
+<div class="stats">
+<div class="stat">
+<small>Total Bots</small>
+<h2>12</h2>
 </div>
 
-<div class="footer">Bot Control Panel &mdash; All bots run independently &mdash; Real-time logs via WebSocket</div>
-
-<div class="modal-overlay" id="modal">
-  <div class="modal">
-    <div class="modal-header">
-      <div class="modal-header-left">
-        <div class="modal-icon">+</div>
-        <div>
-          <div class="modal-title">Add New Bot</div>
-          <div class="modal-sub">Enter credentials to register a bot</div>
-        </div>
-      </div>
-      <button class="modal-close" onclick="closeModal()">&#215;</button>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Bot Name (Optional)</label>
-      <input class="form-input" id="inp-name" type="text" placeholder="e.g. Bot 3 — SYN">
-    </div>
-    <div class="form-group">
-      <label class="form-label">UID</label>
-      <input class="form-input" id="inp-uid" type="text" placeholder="Enter bot UID">
-    </div>
-    <div class="form-group">
-      <label class="form-label">Password</label>
-      <input class="form-input" id="inp-pass" type="password" placeholder="Enter bot password">
-    </div>
-    <div class="modal-error" id="modal-error"></div>
-    <div class="modal-actions">
-      <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
-      <button class="btn-modal-confirm" id="btn-confirm" onclick="submitAddBot()">Add Bot</button>
-    </div>
-  </div>
+<div class="stat">
+<small>Running</small>
+<h2 class="green">8</h2>
 </div>
 
-<div class="toast-container" id="toasts"></div>
+<div class="stat">
+<small>Stopped</small>
+<h2 class="red">4</h2>
+</div>
+
+<div class="stat">
+<small>Uptime</small>
+<h2 class="blue">12:44:18</h2>
+</div>
+</div>
+
+<div class="grid">
+
+<div class="bot-card running">
+<div class="card-top">
+<div class="avatar">🤖</div>
+
+<div class="info">
+<h3>Main Bot</h3>
+<p>UID: 918273645 • main.py</p>
+</div>
+
+<div class="status running-status">
+Running
+</div>
+</div>
+
+<div class="controls">
+<button class="btn start">▶ Start</button>
+<button class="btn stop">■ Stop</button>
+<button class="btn restart">↻ Restart</button>
+<button class="btn clear">Clear</button>
+</div>
+
+<div class="console">
+<div class="line info-log">[INFO] Connecting to server...</div>
+<div class="line">[AUTH] Token validated</div>
+<div class="line online">[ONLINE] Bot Ready</div>
+</div>
+</div>
+
+<div class="bot-card">
+<div class="card-top">
+<div class="avatar">🤖</div>
+
+<div class="info">
+<h3>Second Bot</h3>
+<p>UID: 564738291 • bot.py</p>
+</div>
+
+<div class="status running-status">
+Running
+</div>
+</div>
+
+<div class="controls">
+<button class="btn start">▶ Start</button>
+<button class="btn stop">■ Stop</button>
+<button class="btn restart">↻ Restart</button>
+<button class="btn clear">Clear</button>
+</div>
+
+<div class="console">
+<div class="line">[SYSTEM] Initializing...</div>
+<div class="line">[INFO] Loading config...</div>
+<div class="line online">[ONLINE] Ready</div>
+</div>
+</div>
+
+</div>
+
+<div class="footer">
+Bot Control Panel • Premium Dark Dashboard UI • Responsive Design
+</div>
+
+</body>
 
 <script>
 const state={bot1:'stopped',bot2:'stopped'};
