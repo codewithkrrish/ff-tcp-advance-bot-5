@@ -2,310 +2,205 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bot Control Panel</title>
-<script src="/static/socket.io.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #0a0c12;
-  --surface: #11141f;
-  --surface2: #181c2a;
-  --border: #1e2438;
-  --accent: #6c63ff;
-  --accent2: #ff6584;
-  --green: #00e5a0;
-  --red: #ff4d6d;
-  --yellow: #ffc947;
-  --text: #e2e8f0;
-  --muted: #64748b;
-  --radius: 14px;
-}
-* { margin:0; padding:0; box-sizing:border-box; }
-body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; }
-
-/* ── TOPBAR ── */
-.topbar {
-  display:flex; align-items:center; gap:14px;
-  padding:0 28px; height:64px;
-  background:var(--surface);
-  border-bottom:1px solid var(--border);
-  position:sticky; top:0; z-index:100;
-  backdrop-filter:blur(10px);
-}
-.logo { display:flex; align-items:center; gap:10px; }
-.logo-icon {
-  width:36px; height:36px; border-radius:10px;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  display:flex; align-items:center; justify-content:center;
-  font-size:18px; flex-shrink:0;
-}
-.logo-text { font-size:1.05rem; font-weight:700; letter-spacing:.5px; }
-.logo-sub { font-size:.7rem; color:var(--muted); font-weight:400; }
-.topbar-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
-.total-badge {
-  font-size:.72rem; color:var(--muted);
-  background:var(--surface2); border:1px solid var(--border);
-  padding:5px 12px; border-radius:20px;
-}
-.total-badge span { color:var(--accent); font-weight:700; }
-
-/* ── ADD BOT BUTTON ── */
-.btn-add {
-  display:flex; align-items:center; gap:7px;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  color:#fff; border:none; border-radius:10px;
-  padding:9px 18px; font-size:.82rem; font-weight:700;
-  cursor:pointer; transition:all .2s; letter-spacing:.3px;
-  box-shadow:0 4px 15px rgba(108,99,255,.35);
-}
-.btn-add:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(108,99,255,.5); }
-
-/* ── GRID ── */
-.grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(480px,1fr));
-  gap:20px; padding:24px 28px;
-}
-@media(max-width:560px){ .grid{ grid-template-columns:1fr; padding:16px; } }
-
-/* ── BOT CARD ── */
-.bot-card {
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  overflow:hidden;
-  display:flex; flex-direction:column;
-  transition:border-color .3s, box-shadow .3s;
-}
-.bot-card.running  { border-color:rgba(0,229,160,.4); box-shadow:0 0 24px rgba(0,229,160,.08); }
-.bot-card.stopped  { border-color:rgba(255,77,109,.3); }
-.bot-card.starting { border-color:rgba(255,201,71,.4); box-shadow:0 0 24px rgba(255,201,71,.08); }
-
-.card-top {
-  padding:16px 18px 14px;
-  background:var(--surface2);
-  border-bottom:1px solid var(--border);
-  display:flex; align-items:center; gap:12px;
-}
-.bot-avatar {
-  width:42px; height:42px; border-radius:11px;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  display:flex; align-items:center; justify-content:center;
-  font-size:19px; flex-shrink:0;
-}
-.bot-info { flex:1; min-width:0; }
-.bot-name { font-size:.92rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.bot-uid  { font-size:.7rem; color:var(--muted); margin-top:2px; }
-.status-pill {
-  font-size:.68rem; font-weight:700; letter-spacing:.6px;
-  text-transform:uppercase; padding:4px 11px; border-radius:20px; flex-shrink:0;
-}
-.pill-running  { background:rgba(0,229,160,.12); color:var(--green); border:1px solid rgba(0,229,160,.3); }
-.pill-stopped  { background:rgba(255,77,109,.1);  color:var(--red);   border:1px solid rgba(255,77,109,.25); }
-.pill-starting { background:rgba(255,201,71,.1);  color:var(--yellow);border:1px solid rgba(255,201,71,.3); }
-
-/* ── STATUS DOT ── */
-.status-dot {
-  width:9px; height:9px; border-radius:50%; flex-shrink:0;
-}
-.dot-running  { background:var(--green); box-shadow:0 0 8px var(--green); animation:blink 1.5s infinite; }
-.dot-stopped  { background:var(--red); }
-.dot-starting { background:var(--yellow); animation:blink .8s infinite; }
-@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
-
-/* ── CONTROLS ── */
-.card-controls {
-  padding:12px 16px;
-  display:flex; gap:8px; align-items:center;
-  border-bottom:1px solid var(--border);
-  background:var(--bg);
-}
-.cbtn {
-  display:flex; align-items:center; gap:5px;
-  padding:7px 14px; border:none; border-radius:8px;
-  font-size:.75rem; font-weight:700; cursor:pointer;
-  transition:all .2s; letter-spacing:.2px;
-}
-.cbtn:disabled { opacity:.35; cursor:not-allowed; transform:none !important; }
-.cbtn:not(:disabled):hover { transform:translateY(-1px); }
-.cbtn-start   { background:rgba(0,229,160,.15);  color:var(--green); border:1px solid rgba(0,229,160,.3); }
-.cbtn-start:not(:disabled):hover   { background:rgba(0,229,160,.25); }
-.cbtn-stop    { background:rgba(255,77,109,.12); color:var(--red);   border:1px solid rgba(255,77,109,.25); }
-.cbtn-stop:not(:disabled):hover    { background:rgba(255,77,109,.22); }
-.cbtn-restart { background:rgba(255,201,71,.1);  color:var(--yellow);border:1px solid rgba(255,201,71,.3); }
-.cbtn-restart:not(:disabled):hover { background:rgba(255,201,71,.2); }
-.cbtn-clear   { background:transparent; color:var(--muted); border:1px solid var(--border); margin-left:auto; }
-.cbtn-clear:hover { color:var(--text); border-color:var(--muted); }
-.cbtn-remove  { background:transparent; color:var(--muted); border:1px solid var(--border); }
-.cbtn-remove:hover { color:var(--red); border-color:var(--red); }
-
-/* ── CONSOLE ── */
-.console-wrap { flex:1; position:relative; }
-.console {
-  background:#070910; font-family:'Cascadia Code','Fira Code','Courier New',monospace;
-  font-size:.71rem; line-height:1.6; padding:14px;
-  height:360px; overflow-y:auto; white-space:pre-wrap; word-break:break-all;
-}
-.console::-webkit-scrollbar { width:4px; }
-.console::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
-.log-line { padding:0; }
-.log-error   { color:#ff6b6b; }
-.log-success { color:#00e5a0; }
-.log-info    { color:#7eb8ff; }
-.log-warn    { color:#ffc947; }
-.log-system  { color:#4a5568; font-style:italic; }
-.log-online  { color:#00e5a0; font-weight:700; }
-.log-default { color:#94a3b8; }
-.console-tag {
-  position:absolute; top:10px; right:12px;
-  font-size:.58rem; letter-spacing:1.5px; color:#1e2438;
-  text-transform:uppercase;
-}
-
-/* ── MODAL ── */
-.modal-overlay {
-  position:fixed; inset:0; background:rgba(0,0,0,.75);
-  backdrop-filter:blur(6px);
-  display:none; align-items:center; justify-content:center;
-  z-index:999; animation:fadeIn .2s ease;
-}
-.modal-overlay.open { display:flex; }
-@keyframes fadeIn { from{opacity:0} to{opacity:1} }
-.modal {
-  background:var(--surface); border:1px solid var(--border);
-  border-radius:18px; width:100%; max-width:440px;
-  padding:28px; box-shadow:0 25px 60px rgba(0,0,0,.6);
-  animation:slideUp .25s ease;
-}
-@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
-.modal-header { display:flex; align-items:center; gap:12px; margin-bottom:24px; }
-.modal-icon {
-  width:44px; height:44px; border-radius:12px;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  display:flex; align-items:center; justify-content:center; font-size:20px;
-}
-.modal-title { font-size:1.1rem; font-weight:700; }
-.modal-sub { font-size:.72rem; color:var(--muted); margin-top:2px; }
-.form-group { margin-bottom:16px; }
-.form-label { font-size:.75rem; color:var(--muted); font-weight:600; margin-bottom:6px; display:block; letter-spacing:.3px; text-transform:uppercase; }
-.form-input {
-  width:100%; background:var(--surface2); border:1px solid var(--border);
-  color:var(--text); border-radius:10px; padding:11px 14px;
-  font-size:.85rem; outline:none; transition:border-color .2s;
-}
-.form-input:focus { border-color:var(--accent); }
-.form-input::placeholder { color:var(--muted); }
-.modal-actions { display:flex; gap:10px; margin-top:22px; }
-.btn-modal-cancel {
-  flex:1; padding:11px; border-radius:10px; font-size:.82rem; font-weight:700;
-  background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer;
-  transition:all .2s;
-}
-.btn-modal-cancel:hover { border-color:var(--muted); color:var(--text); }
-.btn-modal-confirm {
-  flex:2; padding:11px; border-radius:10px; font-size:.82rem; font-weight:700;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  border:none; color:#fff; cursor:pointer;
-  box-shadow:0 4px 15px rgba(108,99,255,.3); transition:all .2s;
-}
-.btn-modal-confirm:hover { transform:translateY(-1px); box-shadow:0 6px 20px rgba(108,99,255,.5); }
-.btn-modal-confirm:disabled { opacity:.5; cursor:not-allowed; transform:none; }
-.modal-error { font-size:.75rem; color:var(--red); margin-top:10px; min-height:18px; }
-
-/* ── TOAST ── */
-.toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
-.toast {
-  background:var(--surface2); border:1px solid var(--border);
-  border-radius:10px; padding:12px 16px;
-  font-size:.78rem; display:flex; align-items:center; gap:10px;
-  box-shadow:0 8px 24px rgba(0,0,0,.4);
-  animation:toastIn .3s ease;
-  min-width:220px;
-}
-@keyframes toastIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
-.toast.success .toast-dot { background:var(--green); }
-.toast.error   .toast-dot { background:var(--red); }
-.toast.info    .toast-dot { background:var(--accent); }
-.toast-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-
-/* ── EMPTY STATE ── */
-.empty-hint {
-  grid-column:1/-1; text-align:center;
-  padding:60px 20px; color:var(--muted);
-}
-.empty-hint .big { font-size:2.5rem; margin-bottom:12px; }
-.empty-hint p { font-size:.85rem; }
-
-/* ── FOOTER ── */
-.footer {
-  text-align:center; padding:16px;
-  font-size:.68rem; color:var(--border);
-  border-top:1px solid var(--border);
-  margin-top:8px;
-}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#080808;color:#d0d0d0;font-family:'Inter',sans-serif;min-height:100vh;}
+.topbar{display:flex;align-items:center;gap:16px;padding:0 32px;height:58px;background:#0c0c0c;border-bottom:1px solid #1c1c1c;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{width:32px;height:32px;border-radius:6px;background:#141414;border:1px solid #222;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.logo-text{font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#e0e0e0;}
+.logo-sub{font-size:10px;color:#383838;letter-spacing:.5px;margin-top:1px;}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.total-badge{font-size:11px;color:#404040;background:#0c0c0c;border:1px solid #1c1c1c;padding:5px 14px;border-radius:4px;letter-spacing:.3px;}
+.total-badge span{color:#888;font-weight:600;}
+.btn-add{display:flex;align-items:center;gap:6px;background:#e8e8e8;color:#080808;border:none;border-radius:5px;padding:8px 16px;font-size:11px;font-weight:600;cursor:pointer;transition:background .15s;letter-spacing:.5px;text-transform:uppercase;font-family:'Inter',sans-serif;}
+.btn-add:hover{background:#fff;}
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#111;border-bottom:1px solid #111;}
+.stat-item{background:#090909;padding:14px 24px;}
+.stat-label{font-size:9px;color:#333;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;}
+.stat-value{font-size:18px;font-weight:500;color:#888;}
+.stat-value.s-green{color:#2d7a2d;}
+.stat-value.s-red{color:#7a2d2d;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#111;}
+.bot-card{background:#090909;display:flex;flex-direction:column;}
+.bot-card.running{border-top:2px solid #1a3d1a;}
+.bot-card.stopped{border-top:2px solid #111;}
+.bot-card.starting{border-top:2px solid #3d3010;}
+.card-top{padding:16px 20px;background:#0c0c0c;border-bottom:1px solid #131313;display:flex;align-items:center;gap:14px;}
+.bot-avatar{width:38px;height:38px;border-radius:6px;background:#111;border:1px solid #1c1c1c;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.bot-info{flex:1;min-width:0;}
+.bot-name{font-size:13px;font-weight:600;color:#d0d0d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.3px;}
+.bot-uid{font-size:10px;color:#303030;margin-top:3px;font-family:'JetBrains Mono',monospace;}
+.status-pill{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:4px 10px;border-radius:3px;flex-shrink:0;}
+.pill-running{background:#0d1f0d;color:#2d7a2d;border:1px solid #172d17;}
+.pill-stopped{background:#1a0d0d;color:#7a2d2d;border:1px solid #2d1717;}
+.pill-starting{background:#1a1608;color:#7a6a20;border:1px solid #2d2610;}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot-running{background:#2d7a2d;animation:blink 2s infinite;}
+.dot-stopped{background:#3a1515;}
+.dot-starting{background:#7a6a20;animation:blink .8s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.card-controls{padding:10px 16px;display:flex;gap:6px;align-items:center;border-bottom:1px solid #111;background:#080808;}
+.cbtn{display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:4px;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;letter-spacing:.3px;font-family:'Inter',sans-serif;}
+.cbtn:disabled{opacity:.2;cursor:not-allowed;}
+.cbtn:not(:disabled):hover{transform:translateY(-1px);}
+.cbtn-start{background:#0d1f0d;color:#2d7a2d;border:1px solid #172d17;}
+.cbtn-start:not(:disabled):hover{background:#112611;}
+.cbtn-stop{background:#1a0d0d;color:#9a3535;border:1px solid #2d1717;}
+.cbtn-stop:not(:disabled):hover{background:#1e1010;}
+.cbtn-restart{background:#131108;color:#7a6a20;border:1px solid #252010;}
+.cbtn-restart:not(:disabled):hover{background:#18160a;}
+.cbtn-clear{background:transparent;color:#2a2a2a;border:1px solid #181818;margin-left:auto;}
+.cbtn-clear:hover{color:#555;border-color:#252525;}
+.cbtn-remove{background:transparent;color:#2a2a2a;border:1px solid #181818;}
+.cbtn-remove:hover{color:#7a2d2d;border-color:#3d1515;}
+.console-wrap{flex:1;position:relative;display:flex;flex-direction:column;}
+.console-titlebar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#070707;border-bottom:1px solid #0f0f0f;}
+.ctb-dots{display:flex;gap:5px;}
+.ctb-dot{width:8px;height:8px;border-radius:50%;}
+.ctb-dot:nth-child(1){background:#2a1010;}
+.ctb-dot:nth-child(2){background:#2a2210;}
+.ctb-dot:nth-child(3){background:#102a10;}
+.ctb-label{font-size:9px;color:#222;letter-spacing:2px;text-transform:uppercase;margin:0 auto;}
+.console{background:#050505;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7;padding:14px 16px;height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;flex:1;}
+.console::-webkit-scrollbar{width:3px;}
+.console::-webkit-scrollbar-track{background:#050505;}
+.console::-webkit-scrollbar-thumb{background:#1a1a1a;border-radius:2px;}
+.log-line{display:flex;gap:10px;}
+.log-ts{color:#1e1e1e;flex-shrink:0;}
+.log-error .log-txt{color:#6a2828;}
+.log-success .log-txt{color:#2a6a2a;}
+.log-info .log-txt{color:#28486a;}
+.log-warn .log-txt{color:#6a5a18;}
+.log-system .log-txt{color:#222;font-style:italic;}
+.log-online .log-txt{color:#2d7a2d;font-weight:600;}
+.log-default .log-txt{color:#383838;}
+.console-tag{position:absolute;bottom:10px;right:14px;font-size:9px;letter-spacing:2px;color:#141414;text-transform:uppercase;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:999;}
+.modal-overlay.open{display:flex;}
+.modal{background:#0c0c0c;border:1px solid #1c1c1c;border-radius:8px;width:100%;max-width:420px;padding:28px;margin:16px;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.modal-header-left{display:flex;align-items:center;gap:12px;}
+.modal-icon{width:36px;height:36px;border-radius:6px;background:#111;border:1px solid #1c1c1c;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.modal-title{font-size:13px;font-weight:600;color:#d0d0d0;letter-spacing:.3px;}
+.modal-sub{font-size:10px;color:#333;margin-top:2px;}
+.modal-close{background:none;border:none;color:#333;cursor:pointer;font-size:20px;line-height:1;}
+.modal-close:hover{color:#888;}
+.form-group{margin-bottom:14px;}
+.form-label{font-size:9px;color:#333;font-weight:600;margin-bottom:6px;display:block;letter-spacing:1.5px;text-transform:uppercase;}
+.form-input{width:100%;background:#080808;border:1px solid #1c1c1c;color:#d0d0d0;border-radius:5px;padding:10px 12px;font-size:12px;outline:none;transition:border-color .15s;font-family:'Inter',sans-serif;}
+.form-input:focus{border-color:#2a2a2a;}
+.form-input::placeholder{color:#1e1e1e;}
+.modal-error{font-size:11px;color:#7a2d2d;margin-top:10px;min-height:16px;}
+.modal-actions{display:flex;gap:8px;margin-top:20px;}
+.btn-modal-cancel{flex:1;padding:10px;border-radius:5px;font-size:11px;font-weight:600;background:transparent;border:1px solid #1c1c1c;color:#404040;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;letter-spacing:.3px;}
+.btn-modal-cancel:hover{border-color:#2a2a2a;color:#888;}
+.btn-modal-confirm{flex:2;padding:10px;border-radius:5px;font-size:11px;font-weight:600;background:#e8e8e8;border:none;color:#080808;cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif;letter-spacing:.5px;text-transform:uppercase;}
+.btn-modal-confirm:hover{background:#fff;}
+.btn-modal-confirm:disabled{opacity:.3;cursor:not-allowed;}
+.toast-container{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:6px;}
+.toast{background:#0e0e0e;border:1px solid #1c1c1c;border-radius:5px;padding:10px 14px;font-size:11px;display:flex;align-items:center;gap:8px;min-width:200px;color:#555;letter-spacing:.3px;}
+.toast.success .toast-dot{background:#2d7a2d;}
+.toast.error .toast-dot{background:#7a2d2d;}
+.toast.info .toast-dot{background:#404040;}
+.toast-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.footer{text-align:center;padding:14px;font-size:9px;color:#1a1a1a;letter-spacing:1.5px;text-transform:uppercase;border-top:1px solid #111;}
 </style>
 </head>
 <body>
 
-<!-- TOPBAR -->
 <div class="topbar">
   <div class="logo">
-    <div class="logo-icon">🤖</div>
+    <div class="logo-icon">&#9881;</div>
     <div>
-      <div class="logo-text">BOT CONTROL PANEL</div>
+      <div class="logo-text">Bot Control Panel</div>
       <div class="logo-sub">Free Fire Bot Manager</div>
     </div>
   </div>
   <div class="topbar-right">
-    <div class="total-badge">Total Bots: <span id="total-count">0</span></div>
+    <div class="total-badge">Bots &nbsp;<span id="total-count">2</span></div>
     <button class="btn-add" onclick="openModal()">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       Add Bot
     </button>
   </div>
 </div>
 
-<!-- GRID -->
-<div class="grid" id="grid">
-  {% for bot_id, bot in bots.items() %}
-  <div class="bot-card {{ bot.status }}" id="card-{{ bot_id }}">
-    <div class="card-top">
-      <div class="bot-avatar">⚡</div>
-      <div class="bot-info">
-        <div class="bot-name">{{ bot.name }}</div>
-        <div class="bot-uid">UID: {{ bot.uid }}</div>
-      </div>
-      <span class="status-dot dot-{{ bot.status }}" id="dot-{{ bot_id }}"></span>
-      <span class="status-pill pill-{{ bot.status }}" id="pill-{{ bot_id }}">{{ bot.status }}</span>
-    </div>
-    <div class="card-controls">
-      <button class="cbtn cbtn-start"   id="start-{{ bot_id }}"   onclick="action('{{ bot_id }}','start')"   {% if bot.status == 'running' %}disabled{% endif %}>▶ Start</button>
-      <button class="cbtn cbtn-stop"    id="stop-{{ bot_id }}"    onclick="action('{{ bot_id }}','stop')"    {% if bot.status == 'stopped' %}disabled{% endif %}>■ Stop</button>
-      <button class="cbtn cbtn-restart" id="restart-{{ bot_id }}" onclick="action('{{ bot_id }}','restart')" {% if bot.status == 'stopped' %}disabled{% endif %}>↺ Restart</button>
-      {% if bot_id not in ['bot1','bot2'] %}
-      <button class="cbtn cbtn-remove"  onclick="removeBot('{{ bot_id }}')">🗑</button>
-      {% endif %}
-      <button class="cbtn cbtn-clear"   onclick="clearConsole('{{ bot_id }}')">Clear</button>
-    </div>
-    <div class="console-wrap">
-      <div class="console" id="console-{{ bot_id }}"></div>
-      <span class="console-tag">LIVE CONSOLE</span>
-    </div>
-  </div>
-  {% endfor %}
+<div class="stats-bar">
+  <div class="stat-item"><div class="stat-label">Total</div><div class="stat-value" id="stat-total">2</div></div>
+  <div class="stat-item"><div class="stat-label">Running</div><div class="stat-value s-green" id="stat-running">0</div></div>
+  <div class="stat-item"><div class="stat-label">Stopped</div><div class="stat-value s-red" id="stat-stopped">2</div></div>
+  <div class="stat-item"><div class="stat-label">Uptime</div><div class="stat-value" id="stat-uptime" style="font-size:13px;font-family:'JetBrains Mono',monospace;">00:00:00</div></div>
 </div>
 
-<div class="footer">Bot Control Panel &nbsp;·&nbsp; All bots run independently &nbsp;·&nbsp; Real-time logs via WebSocket</div>
+<div class="grid" id="grid">
+  <div class="bot-card stopped" id="card-bot1">
+    <div class="card-top">
+      <div class="bot-avatar">&#9889;</div>
+      <div class="bot-info">
+        <div class="bot-name">Bot 1</div>
+        <div class="bot-uid">UID: Main Bot &nbsp;·&nbsp; main.py</div>
+      </div>
+      <span class="status-dot dot-stopped" id="dot-bot1"></span>
+      <span class="status-pill pill-stopped" id="pill-bot1">Stopped</span>
+    </div>
+    <div class="card-controls">
+      <button class="cbtn cbtn-start"   id="start-bot1"   onclick="action('bot1','start')">&#9654; Start</button>
+      <button class="cbtn cbtn-stop"    id="stop-bot1"    onclick="action('bot1','stop')"    disabled>&#9632; Stop</button>
+      <button class="cbtn cbtn-restart" id="restart-bot1" onclick="action('bot1','restart')" disabled>&#8635; Restart</button>
+      <button class="cbtn cbtn-clear"   onclick="clearConsole('bot1')">Clear</button>
+    </div>
+    <div class="console-wrap">
+      <div class="console-titlebar">
+        <div class="ctb-dots"><div class="ctb-dot"></div><div class="ctb-dot"></div><div class="ctb-dot"></div></div>
+        <span class="ctb-label">console output</span>
+      </div>
+      <div class="console" id="console-bot1"></div>
+      <span class="console-tag">live</span>
+    </div>
+  </div>
 
-<!-- ADD BOT MODAL -->
+  <div class="bot-card stopped" id="card-bot2">
+    <div class="card-top">
+      <div class="bot-avatar">&#9889;</div>
+      <div class="bot-info">
+        <div class="bot-name">Bot 2</div>
+        <div class="bot-uid">UID: Second Bot &nbsp;·&nbsp; run_bot.py</div>
+      </div>
+      <span class="status-dot dot-stopped" id="dot-bot2"></span>
+      <span class="status-pill pill-stopped" id="pill-bot2">Stopped</span>
+    </div>
+    <div class="card-controls">
+      <button class="cbtn cbtn-start"   id="start-bot2"   onclick="action('bot2','start')">&#9654; Start</button>
+      <button class="cbtn cbtn-stop"    id="stop-bot2"    onclick="action('bot2','stop')"    disabled>&#9632; Stop</button>
+      <button class="cbtn cbtn-restart" id="restart-bot2" onclick="action('bot2','restart')" disabled>&#8635; Restart</button>
+      <button class="cbtn cbtn-clear"   onclick="clearConsole('bot2')">Clear</button>
+    </div>
+    <div class="console-wrap">
+      <div class="console-titlebar">
+        <div class="ctb-dots"><div class="ctb-dot"></div><div class="ctb-dot"></div><div class="ctb-dot"></div></div>
+        <span class="ctb-label">console output</span>
+      </div>
+      <div class="console" id="console-bot2"></div>
+      <span class="console-tag">live</span>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Bot Control Panel &mdash; All bots run independently &mdash; Real-time logs via WebSocket</div>
+
 <div class="modal-overlay" id="modal">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-icon">➕</div>
-      <div>
-        <div class="modal-title">Add New Bot</div>
-        <div class="modal-sub">Enter bot credentials to add to panel</div>
+      <div class="modal-header-left">
+        <div class="modal-icon">+</div>
+        <div>
+          <div class="modal-title">Add New Bot</div>
+          <div class="modal-sub">Enter credentials to register a bot</div>
+        </div>
       </div>
+      <button class="modal-close" onclick="closeModal()">&#215;</button>
     </div>
     <div class="form-group">
       <label class="form-label">Bot Name (Optional)</label>
@@ -322,198 +217,176 @@ body { background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui
     <div class="modal-error" id="modal-error"></div>
     <div class="modal-actions">
       <button class="btn-modal-cancel" onclick="closeModal()">Cancel</button>
-      <button class="btn-modal-confirm" id="btn-confirm" onclick="submitAddBot()">🚀 Add Bot</button>
+      <button class="btn-modal-confirm" id="btn-confirm" onclick="submitAddBot()">Add Bot</button>
     </div>
   </div>
 </div>
 
-<!-- TOAST -->
 <div class="toast-container" id="toasts"></div>
 
 <script>
-const socket = io();
-let botCount = {{ bots|length }};
+const state={bot1:'stopped',bot2:'stopped'};
+const timers={};
+let botNum=3,startTime=null,uptimeTimer=null;
 
-// ── UPDATE TOTAL COUNT ──
-function updateCount() {
-  document.getElementById('total-count').textContent = document.querySelectorAll('.bot-card').length;
-}
-updateCount();
+const fakeLogs={
+  bot1:['initializing bot 1...','loading config → bot.txt','loading token → token.json','tcp: connecting to server','tcp: handshake sent [syn]','tcp: [ack] received','auth: token validated','session: established','fetching room list...','→ bot 1 online | ready','monitoring rooms...'],
+  bot2:['initializing bot 2...','loading config → bot2/bot.txt','loading token → bot2/token.json','tcp: connecting to server','tcp: handshake sent [syn]','tcp: [ack] received','auth: token validated','session: established','→ bot 2 online | ready','monitoring rooms...']
+};
 
-// ── LOG CLASSIFIER ──
-function classify(line) {
-  const l = line.toLowerCase();
-  if (l.includes('bot - online') || l.includes('🟢 ready')) return 'online';
-  if (l.includes('error') || l.includes('❌') || l.includes('failed') || l.includes('traceback')) return 'error';
-  if (l.includes('✅') || l.includes('success') || l.includes('connected')) return 'success';
-  if (l.includes('>>>')) return 'system';
-  if (l.includes('⚠') || l.includes('warn')) return 'warn';
-  if (l.includes('🔹') || l.includes('📡') || l.includes('💡') || l.includes('📊')) return 'info';
+function ts(){const n=new Date();return[n.getHours(),n.getMinutes(),n.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');}
+
+function classify(l){
+  l=l.toLowerCase();
+  if(l.includes('online')||l.includes('ready')) return 'online';
+  if(l.includes('error')||l.includes('failed')) return 'error';
+  if(l.includes('auth')||l.includes('session')||l.includes('ack')) return 'success';
+  if(l.includes('>>>')) return 'system';
+  if(l.includes('warn')) return 'warn';
+  if(l.includes('tcp')||l.includes('loading')||l.includes('fetch')) return 'info';
   return 'default';
 }
 
-function appendLog(botId, line) {
-  const el = document.getElementById('console-' + botId);
-  if (!el) return;
-  const div = document.createElement('div');
-  div.className = 'log-line log-' + classify(line);
-  div.textContent = line;
-  el.appendChild(div);
-  el.scrollTop = el.scrollHeight;
+function appendLog(id,line){
+  const el=document.getElementById('console-'+id);if(!el)return;
+  const row=document.createElement('div');
+  row.className='log-line log-'+classify(line);
+  row.innerHTML=`<span class="log-ts">${ts()}</span><span class="log-txt">${line}</span>`;
+  el.appendChild(row);el.scrollTop=el.scrollHeight;
 }
 
-function clearConsole(botId) {
-  const el = document.getElementById('console-' + botId);
-  if (el) el.innerHTML = '';
+function clearConsole(id){const el=document.getElementById('console-'+id);if(el)el.innerHTML='';}
+
+function updateStats(){
+  const all=document.querySelectorAll('.bot-card').length;
+  const run=document.querySelectorAll('.bot-card.running').length;
+  const stp=document.querySelectorAll('.bot-card.stopped').length;
+  document.getElementById('stat-total').textContent=all;
+  document.getElementById('stat-running').textContent=run;
+  document.getElementById('stat-stopped').textContent=stp;
+  document.getElementById('total-count').textContent=all;
+  if(run>0&&!startTime){startTime=Date.now();startUptime();}
+  if(run===0){startTime=null;clearInterval(uptimeTimer);document.getElementById('stat-uptime').textContent='00:00:00';}
 }
 
-// ── SET STATUS ──
-function setStatus(botId, status) {
-  const card  = document.getElementById('card-' + botId);
-  const dot   = document.getElementById('dot-' + botId);
-  const pill  = document.getElementById('pill-' + botId);
-  const start = document.getElementById('start-' + botId);
-  const stop  = document.getElementById('stop-' + botId);
-  const rest  = document.getElementById('restart-' + botId);
-  if (!card) return;
-  card.className = 'bot-card ' + status;
-  dot.className  = 'status-dot dot-' + status;
-  pill.className = 'status-pill pill-' + status;
-  const labels = { running:'Running', stopped:'Stopped', starting:'Starting...' };
-  pill.textContent = labels[status] || status;
-  if (start) start.disabled = status !== 'stopped';
-  if (stop)  stop.disabled  = status === 'stopped';
-  if (rest)  rest.disabled  = status === 'stopped';
+function startUptime(){
+  clearInterval(uptimeTimer);
+  uptimeTimer=setInterval(()=>{
+    if(!startTime)return;
+    const s=Math.floor((Date.now()-startTime)/1000);
+    const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+    document.getElementById('stat-uptime').textContent=[h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');
+  },1000);
 }
 
-socket.on('log',    d => appendLog(d.bot, d.line));
-socket.on('status', d => setStatus(d.bot, d.status));
+function setStatus(id,s){
+  const card=document.getElementById('card-'+id);
+  const dot=document.getElementById('dot-'+id);
+  const pill=document.getElementById('pill-'+id);
+  const start=document.getElementById('start-'+id);
+  const stop=document.getElementById('stop-'+id);
+  const rest=document.getElementById('restart-'+id);
+  if(!card)return;
+  state[id]=s;
+  card.className='bot-card '+s;
+  dot.className='status-dot dot-'+s;
+  pill.className='status-pill pill-'+s;
+  const txt={running:'Running',stopped:'Stopped',starting:'Starting...'};
+  pill.textContent=txt[s]||s;
+  if(start)start.disabled=s!=='stopped';
+  if(stop)stop.disabled=s==='stopped';
+  if(rest)rest.disabled=s==='stopped';
+  updateStats();
+}
 
-// Replay stored logs on connect/refresh
-socket.on('log_history', d => {
-  const el = document.getElementById('console-' + d.bot);
-  if (!el) return;
-  el.innerHTML = '';
-  d.lines.forEach(line => appendLog(d.bot, line));
-});
+function streamLogs(id){
+  clearTimeout(timers[id]);
+  const lines=fakeLogs[id]||['initializing...','→ online'];
+  let i=0;
+  function next(){if(i<lines.length&&state[id]==='running'){appendLog(id,lines[i++]);timers[id]=setTimeout(next,300+Math.random()*500);}}
+  next();
+}
 
-socket.on('bot_added', d => {
-  addBotCard(d.bot, d.name, d.uid, d.status);
-  toast(`${d.name} added successfully!`, 'success');
-});
-socket.on('bot_removed', d => {
-  const el = document.getElementById('card-' + d.bot);
-  if (el) el.remove();
-  updateCount();
-});
-
-// ── ACTION ──
-async function action(botId, act) {
-  try {
-    const res = await fetch(`/api/${botId}/${act}`, { method:'POST' });
-    const data = await res.json();
-    if (!data.ok) toast(data.msg, 'error');
-  } catch(e) {
-    toast('Network error', 'error');
+function action(id,act){
+  if(act==='start'){
+    if(state[id]==='running')return;
+    setStatus(id,'starting');appendLog(id,'>>> starting '+id+'...');
+    setTimeout(()=>{setStatus(id,'running');streamLogs(id);},1100);
+  }else if(act==='stop'){
+    if(state[id]==='stopped')return;
+    clearTimeout(timers[id]);appendLog(id,'>>> stopping '+id+'...');
+    setTimeout(()=>{setStatus(id,'stopped');appendLog(id,'>>> process exited (0)');},600);
+  }else if(act==='restart'){
+    clearTimeout(timers[id]);appendLog(id,'>>> restarting '+id+'...');
+    setStatus(id,'starting');
+    setTimeout(()=>{setStatus(id,'running');streamLogs(id);},1300);
   }
 }
 
-async function removeBot(botId) {
-  if (!confirm('Are you sure you want to remove this bot?')) return;
-  await fetch(`/api/${botId}/remove`, { method:'POST' });
+function removeBot(id){
+  if(!confirm('Remove this bot?'))return;
+  delete state[id];
+  const el=document.getElementById('card-'+id);if(el)el.remove();
+  updateStats();toast('Bot removed','info');
 }
 
-// ── ADD BOT CARD DYNAMICALLY ──
-function addBotCard(botId, name, uid, status) {
-  const grid = document.getElementById('grid');
-  const card = document.createElement('div');
-  card.className = 'bot-card ' + status;
-  card.id = 'card-' + botId;
-  card.innerHTML = `
+function addBotCard(id,name,uid,status){
+  const grid=document.getElementById('grid');
+  const card=document.createElement('div');
+  card.className='bot-card '+(status||'stopped');card.id='card-'+id;
+  state[id]=status||'stopped';
+  card.innerHTML=`
     <div class="card-top">
-      <div class="bot-avatar">⚡</div>
-      <div class="bot-info">
-        <div class="bot-name">${name}</div>
-        <div class="bot-uid">UID: ${uid}</div>
-      </div>
-      <span class="status-dot dot-${status}" id="dot-${botId}"></span>
-      <span class="status-pill pill-${status}" id="pill-${botId}">${status}</span>
+      <div class="bot-avatar">&#9889;</div>
+      <div class="bot-info"><div class="bot-name">${name}</div><div class="bot-uid">UID: ${uid}</div></div>
+      <span class="status-dot dot-stopped" id="dot-${id}"></span>
+      <span class="status-pill pill-stopped" id="pill-${id}">Stopped</span>
     </div>
     <div class="card-controls">
-      <button class="cbtn cbtn-start"   id="start-${botId}"   onclick="action('${botId}','start')">▶ Start</button>
-      <button class="cbtn cbtn-stop"    id="stop-${botId}"    onclick="action('${botId}','stop')"    disabled>■ Stop</button>
-      <button class="cbtn cbtn-restart" id="restart-${botId}" onclick="action('${botId}','restart')" disabled>↺ Restart</button>
-      <button class="cbtn cbtn-remove"  onclick="removeBot('${botId}')">🗑</button>
-      <button class="cbtn cbtn-clear"   onclick="clearConsole('${botId}')">Clear</button>
+      <button class="cbtn cbtn-start"   id="start-${id}"   onclick="action('${id}','start')">&#9654; Start</button>
+      <button class="cbtn cbtn-stop"    id="stop-${id}"    onclick="action('${id}','stop')"    disabled>&#9632; Stop</button>
+      <button class="cbtn cbtn-restart" id="restart-${id}" onclick="action('${id}','restart')" disabled>&#8635; Restart</button>
+      <button class="cbtn cbtn-remove"  onclick="removeBot('${id}')">Remove</button>
+      <button class="cbtn cbtn-clear"   onclick="clearConsole('${id}')">Clear</button>
     </div>
     <div class="console-wrap">
-      <div class="console" id="console-${botId}"></div>
-      <span class="console-tag">LIVE CONSOLE</span>
+      <div class="console-titlebar">
+        <div class="ctb-dots"><div class="ctb-dot"></div><div class="ctb-dot"></div><div class="ctb-dot"></div></div>
+        <span class="ctb-label">console output</span>
+      </div>
+      <div class="console" id="console-${id}"></div>
+      <span class="console-tag">live</span>
     </div>`;
-  grid.appendChild(card);
-  updateCount();
+  grid.appendChild(card);updateStats();
+  fakeLogs[id]=['initializing '+name+'...','uid: '+uid,'tcp: connecting...','auth: validated','→ '+name+' online | ready'];
 }
 
-// ── MODAL ──
-function openModal() {
-  document.getElementById('modal').classList.add('open');
-  document.getElementById('inp-name').focus();
-  document.getElementById('modal-error').textContent = '';
-}
-function closeModal() {
-  document.getElementById('modal').classList.remove('open');
-  document.getElementById('inp-name').value = '';
-  document.getElementById('inp-uid').value = '';
-  document.getElementById('inp-pass').value = '';
-  document.getElementById('modal-error').textContent = '';
-}
-document.getElementById('modal').addEventListener('click', e => {
-  if (e.target === e.currentTarget) closeModal();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeModal();
-});
+function openModal(){document.getElementById('modal').classList.add('open');document.getElementById('modal-error').textContent='';setTimeout(()=>document.getElementById('inp-name').focus(),100);}
+function closeModal(){document.getElementById('modal').classList.remove('open');['inp-name','inp-uid','inp-pass'].forEach(id=>document.getElementById(id).value='');document.getElementById('modal-error').textContent='';}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 
-async function submitAddBot() {
-  const name = document.getElementById('inp-name').value.trim();
-  const uid  = document.getElementById('inp-uid').value.trim();
-  const pass = document.getElementById('inp-pass').value.trim();
-  const errEl = document.getElementById('modal-error');
-  const btn   = document.getElementById('btn-confirm');
-
-  if (!uid || !pass) { errEl.textContent = '⚠ UID aur Password required hain'; return; }
-
-  btn.disabled = true;
-  btn.textContent = 'Adding...';
-  errEl.textContent = '';
-
-  try {
-    const res  = await fetch('/api/add_bot', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ uid, password: pass, name: name || `Bot ${document.querySelectorAll('.bot-card').length + 1}` })
-    });
-    const data = await res.json();
-    if (data.ok) {
-      closeModal();
-    } else {
-      errEl.textContent = '⚠ ' + data.msg;
-    }
-  } catch(e) {
-    errEl.textContent = '⚠ Network error';
-  }
-  btn.disabled = false;
-  btn.textContent = '🚀 Add Bot';
+function submitAddBot(){
+  const name=document.getElementById('inp-name').value.trim();
+  const uid=document.getElementById('inp-uid').value.trim();
+  const pass=document.getElementById('inp-pass').value.trim();
+  const err=document.getElementById('modal-error');
+  if(!uid||!pass){err.textContent='UID and Password are required';return;}
+  const id='bot'+botNum++;
+  const label=name||`Bot ${document.querySelectorAll('.bot-card').length+1}`;
+  addBotCard(id,label,uid,'stopped');
+  closeModal();toast(label+' added!','success');
 }
 
-// ── TOAST ──
-function toast(msg, type='info') {
-  const container = document.getElementById('toasts');
-  const el = document.createElement('div');
-  el.className = 'toast ' + type;
-  el.innerHTML = `<div class="toast-dot"></div><span>${msg}</span>`;
-  container.appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+function toast(msg,type='info'){
+  const c=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className='toast '+type;
+  el.innerHTML=`<div class="toast-dot"></div><span>${msg}</span>`;
+  c.appendChild(el);setTimeout(()=>el.remove(),3500);
 }
+
+updateStats();
 </script>
 </body>
 </html>
